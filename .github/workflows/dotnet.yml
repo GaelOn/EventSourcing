@@ -12,9 +12,10 @@ on:
         required: true
         type: choice
         options:
+          - mac
           - local
           - github
-        default: local
+        default: mac
 
 permissions:
   contents: read
@@ -29,7 +30,7 @@ env:
 
 jobs:
   build:
-    runs-on: ${{ inputs.execution_target == 'github' && 'ubuntu-latest' || fromJSON('["self-hosted","linux","x64","eventsourcing","local-linux"]') }}
+    runs-on: ${{ inputs.execution_target == 'github' && 'ubuntu-latest' || (inputs.execution_target == 'local' && fromJSON('["self-hosted","linux","x64","eventsourcing","local-linux"]') || fromJSON('["self-hosted","macOS","X64","pme-ci"]')) }}
     timeout-minutes: 15
 
     steps:
@@ -45,6 +46,8 @@ jobs:
         set -euo pipefail
         find src benchmarks samples validation -type d \( -name bin -o -name obj \) -prune -exec rm -rf -- {} +
         rm -rf -- artifacts
+    - name: Test publication contract
+      run: python3 -m unittest discover -s tests/publication -v
     - name: Restore dependencies
       run: dotnet restore EventSourcing.slnx
     - name: Build Release and generate packages
