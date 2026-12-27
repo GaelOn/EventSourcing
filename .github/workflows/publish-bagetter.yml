@@ -1,0 +1,36 @@
+name: Publish EventSourcing batch to BaGetter
+run-name: BaGetter delivery ${{ inputs.delivery_ref }}
+on:
+  workflow_dispatch:
+    inputs:
+      delivery_ref:
+        description: Approved release tag or exact commit (v0.3.0)
+        required: true
+        default: v0.3.0
+        type: string
+permissions:
+  contents: read
+concurrency:
+  group: eventsourcing-bagetter
+  cancel-in-progress: false
+jobs:
+  publish:
+    runs-on: [self-hosted, macOS, X64, pme-ci]
+    steps:
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd
+        with:
+          persist-credentials: false
+      - name: Test batch publication contract
+        run: python3 -m unittest discover -s tests/publication -v
+      - name: Validate, preflight, publish missing and verify complete batch
+        env:
+          GH_TOKEN: ${{ github.token }}
+          DELIVERY_REF: ${{ inputs.delivery_ref }}
+        run: |
+          set -o pipefail
+          python3 scripts/publish_bagetter.py --delivery-ref "$DELIVERY_REF" --assets "$RUNNER_TEMP/eventsourcing-assets" | tee "$RUNNER_TEMP/bagetter-receipt.txt"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: EventSourcing-BaGetter-receipt
+          path: ${{ runner.temp }}/bagetter-receipt.txt

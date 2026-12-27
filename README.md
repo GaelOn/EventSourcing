@@ -323,3 +323,7 @@ runner registration, shared volumes, global caches or other projects.
 release trigger and publication conditions. Selecting a validation runner never
 publishes packages or creates a release.
 
+
+## BaGetter delivery
+
+See [the approved immutable batch publication procedure](docs/publishing-bagetter.md).
