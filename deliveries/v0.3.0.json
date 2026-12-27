@@ -1,0 +1,32 @@
+{
+  "source": "GitHub release assets, explicitly approved by owner",
+  "repository": "GaelOn/EventSourcing",
+  "tag": "v0.3.0",
+  "commit": "32586f5256d427419025ac4b6134ae16f8fc9a8f",
+  "packages": [
+    {
+      "id": "EventSourcing",
+      "version": "0.3.0",
+      "asset": "EventSourcing.0.3.0.nupkg",
+      "sha256": "329bc01de06efafbaf353769f6863e4be521796531a84296a50c9a18610cad93"
+    },
+    {
+      "id": "EventSourcing.Compatibility",
+      "version": "0.3.0",
+      "asset": "EventSourcing.Compatibility.0.3.0.nupkg",
+      "sha256": "6a67878838707697fd2c1bc07627a8262590b8abd60ac96666bd0eb9ce99514d"
+    },
+    {
+      "id": "EventSourcing.DependencyInjection",
+      "version": "0.3.0",
+      "asset": "EventSourcing.DependencyInjection.0.3.0.nupkg",
+      "sha256": "31571ecfc860da9836834bf0d0542cd3b53a9fb39bcfde26cf0213f8778658d6"
+    },
+    {
+      "id": "EventSourcing.Storage.Json",
+      "version": "0.3.0",
+      "asset": "EventSourcing.Storage.Json.0.3.0.nupkg",
+      "sha256": "f39a4beba124e9410ba2aac50aaf6aa15fe24d0c0d05eaf6138935456bbe6ded"
+    }
+  ]
+}
