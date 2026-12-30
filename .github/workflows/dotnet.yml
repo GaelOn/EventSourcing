@@ -6,16 +6,6 @@ on:
   pull_request:
     branches: [ "main" ]
   workflow_dispatch:
-    inputs:
-      execution_target:
-        description: Validation runner
-        required: true
-        type: choice
-        options:
-          - mac
-          - local
-          - github
-        default: mac
 
 permissions:
   contents: read
@@ -30,13 +20,12 @@ env:
 
 jobs:
   build:
-    runs-on: ${{ inputs.execution_target == 'github' && 'ubuntu-latest' || (inputs.execution_target == 'local' && fromJSON('["self-hosted","linux","x64","eventsourcing","local-linux"]') || fromJSON('["self-hosted","macOS","X64","pme-ci"]')) }}
+    runs-on: ubuntu-latest
     timeout-minutes: 15
 
     steps:
     - uses: actions/checkout@v4
     - name: Setup .NET
-      if: runner.os != 'macOS'
       uses: actions/setup-dotnet@v4
       with:
         global-json-file: global.json
