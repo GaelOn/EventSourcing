@@ -8,10 +8,9 @@ import ssl
 import subprocess
 import urllib.error
 import urllib.request
+import urllib.parse
 import xml.etree.ElementTree as ET
 import zipfile
-
-REGISTRY = 'https://nuget.phronesia.home.arpa:18443'
 
 
 def digest(data):
@@ -69,14 +68,19 @@ class NoRedirect(urllib.request.HTTPRedirectHandler):
 
 
 class Registry:
-    def __init__(self, ca):
+    def __init__(self, registry_url, ca, compose_directory):
+        parsed = urllib.parse.urlsplit(registry_url)
+        if parsed.scheme != 'https' or not parsed.hostname or parsed.username is not None or parsed.password is not None or parsed.query or parsed.fragment:
+            raise ValueError('Registry URL must be HTTPS without credentials, query or fragment')
+        self.url = registry_url.rstrip('/')
+        self.compose_directory = compose_directory
         self.context = ssl.create_default_context(cafile=ca)
         self.opener = urllib.request.build_opener(NoRedirect(), urllib.request.HTTPSHandler(context=self.context))
         self.key = None
 
     def get(self, item):
         name, version = item['id'].lower(), item['version'].lower()
-        url = f'{REGISTRY}/v3/package/{name}/{version}/{name}.{version}.nupkg'
+        url = f'{self.url}/v3/package/{name}/{version}/{name}.{version}.nupkg'
         try:
             with self.opener.open(url, timeout=60) as response:
                 return response.read()
@@ -87,13 +91,13 @@ class Registry:
 
     def put(self, item, data):
         if self.key is None:
-            self.key = subprocess.check_output(['docker', 'compose', 'exec', '-T', 'bagetter', 'cat', '/run/secrets/ApiKey'], cwd='/Users/ci/services/phronesia-nuget', stdin=subprocess.DEVNULL).decode().strip()
+            self.key = subprocess.check_output(['docker', 'compose', 'exec', '-T', 'bagetter', 'cat', '/run/secrets/ApiKey'], cwd=self.compose_directory, stdin=subprocess.DEVNULL).decode().strip()
             if not self.key:
                 raise RuntimeError('Empty publication credential')
         # Key remains in process memory, never command arguments or receipts.
         boundary = 'pme-nuget-upload'
         body = (f'--{boundary}\r\nContent-Disposition: form-data; name="package"; filename="{item["asset"]}"\r\nContent-Type: application/octet-stream\r\n\r\n').encode() + data + f'\r\n--{boundary}--\r\n'.encode()
-        request = urllib.request.Request(REGISTRY + '/api/v2/package', data=body, method='PUT', headers={'X-NuGet-ApiKey': self.key, 'Content-Type': 'multipart/form-data; boundary=' + boundary})
+        request = urllib.request.Request(self.url + '/api/v2/package', data=body, method='PUT', headers={'X-NuGet-ApiKey': self.key, 'Content-Type': 'multipart/form-data; boundary=' + boundary})
         try:
             with self.opener.open(request, timeout=60) as response:
                 response.read()
@@ -106,8 +110,11 @@ def main():
     parser = argparse.ArgumentParser()
     parser.add_argument('--delivery-ref', required=True)
     parser.add_argument('--assets', type=Path, required=True)
-    parser.add_argument('--ca', default='/Users/ci/services/phronesia-nuget/phronesia-nuget-ca.crt')
+    parser.add_argument('--registry', required=True)
+    parser.add_argument('--ca', type=Path, required=True)
+    parser.add_argument('--compose-directory', type=Path, required=True)
     args = parser.parse_args()
+    registry = Registry(args.registry, args.ca, args.compose_directory)
     manifest = json.loads((Path(__file__).resolve().parents[1] / 'deliveries/v0.3.0.json').read_text())
     if args.delivery_ref not in (manifest['tag'], manifest['commit']):
         raise ValueError('Unapproved delivery reference')
@@ -117,7 +124,6 @@ def main():
     args.assets.mkdir(parents=True, exist_ok=True)
     subprocess.run(['gh', 'release', 'download', manifest['tag'], '--repo', 'GaelOn/EventSourcing', '--pattern', '*.nupkg', '--dir', str(args.assets), '--clobber'], check=True)
     packages = validate(manifest, args.assets)
-    registry = Registry(args.ca)
     publish(packages, registry.get, registry.put)
 
 
