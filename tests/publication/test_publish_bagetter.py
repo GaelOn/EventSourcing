@@ -33,4 +33,17 @@ class BatchTests(unittest.TestCase):
     def test_post_write_difference_fails(self):
         with self.assertRaises(ValueError): publisher.publish(self.packages, self.get, lambda i,d: None)
 
+class RegistryConfigurationTests(unittest.TestCase):
+    def test_requires_https_without_embedded_credentials(self):
+        for url in ('http://example.invalid', 'https://user:pass@example.invalid',
+                    'https://@example.invalid', 'https://example.invalid?key=value',
+                    'https://example.invalid#fragment', 'https://'):
+            with self.subTest(url=url), self.assertRaises(ValueError):
+                publisher.Registry(url, None, Path('.'))
+
+    def test_registry_configuration_is_supplied_explicitly(self):
+        registry = publisher.Registry('https://example.invalid/', None, Path('.'))
+        self.assertEqual('https://example.invalid', registry.url)
+        self.assertEqual(Path('.'), registry.compose_directory)
+
 if __name__ == '__main__': unittest.main()
