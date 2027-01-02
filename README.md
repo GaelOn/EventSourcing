@@ -303,15 +303,10 @@ and protocol test matrix](docs/raw-append-contract.md).
 
 ## Validation runners
 
-The `.NET` workflow runs pull-request and main-push validation on the registered
-`eventsourcing-intel-local` self-hosted Linux X64 runner, selected by the labels
-`self-hosted`, `linux`, `x64`, `eventsourcing` and `local-linux`. The runner must be
-online and carry all these labels; otherwise jobs remain queued.
-
-Manual **Run workflow** validation defaults `execution_target` to `local`.
-Choose `github` explicitly to use `ubuntu-latest` for that manual run. Both targets
-install the SDK selected by `global.json` and run the same Release build, tests
-(including process-crash tests), package consumers and artifact steps.
+The `.NET` workflow runs pull-request, main-push and manual validation on
+GitHub-hosted `ubuntu-latest`. It installs the SDK selected by `global.json` and
+runs the same Release build, tests (including process-crash tests and offline
+publication contract tests), package consumers and artifact steps.
 
 Before restoring/building, validation removes this checkout's `bin`/`obj` folders
 under `src`, `benchmarks`, `samples` and `validation`, plus its `artifacts` directory.
@@ -320,10 +315,10 @@ consumer package cache from satisfying a new validation. Cleanup does not target
 runner registration, shared volumes, global caches or other projects.
 
 `Publish release` remains on GitHub-hosted `ubuntu-latest`, with its existing
-release trigger and publication conditions. Selecting a validation runner never
-publishes packages or creates a release.
+release trigger and publication conditions. Validation never publishes packages or creates a release.
 
 
-## BaGetter delivery
+## Approved batch delivery
 
-See [the approved immutable batch publication procedure](docs/publishing-bagetter.md).
+See [the immutable batch delivery contract](docs/publishing-bagetter.md). Private
+registry publication is operated outside this public repository.
